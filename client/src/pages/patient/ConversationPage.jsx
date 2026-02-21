@@ -1,10 +1,10 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import Icon from '../../components/ui/Icon';
 
 const SAMPLE_CONVERSATIONS = [
-  { id: 1, doctor: "Dr. Alejandro Rios", lastMsg: "Your lab results look good. Continue the medication...", time: "2 mins", unread: true },
-  { id: 2, doctor: "Dr. Laura Fuentes", lastMsg: "Schedule a follow-up appointment next month", time: "1 hour", unread: false },
-  { id: 3, doctor: "Nurse Carmen Ortiz", lastMsg: "Reminder: Take your blood pressure daily", time: "3 hours", unread: false },
+  { id: 1, doctor: "Dr. Alejandro Rios", specialty: "Internal Medicine", lastMsg: "Your lab results look good. Continue the medication...", time: "2 mins", unread: true },
+  { id: 2, doctor: "Dr. Laura Fuentes", specialty: "Cardiology", lastMsg: "Schedule a follow-up appointment next month", time: "1 hour", unread: false },
+  { id: 3, doctor: "Nurse Carmen Ortiz", specialty: "Nursing Care", lastMsg: "Reminder: Take your blood pressure daily", time: "3 hours", unread: false },
 ];
 
 const SAMPLE_MESSAGES = [
@@ -16,6 +16,21 @@ const SAMPLE_MESSAGES = [
 export default function ConversationPage() {
   const [selectedChat, setSelectedChat] = useState(1);
   const [message, setMessage] = useState("");
+  const [searchQuery, setSearchQuery] = useState("");
+  const [showDoctorList, setShowDoctorList] = useState(false);
+  const [isRecording, setIsRecording] = useState(false);
+  const [recordedAudio, setRecordedAudio] = useState(null);
+  const [uploadedFile, setUploadedFile] = useState(null);
+  const [description, setDescription] = useState("");
+  const mediaRecorderRef = useRef(null);
+  const audioChunksRef = useRef([]);
+  const fileInputRef = useRef(null);
+
+  const currentDoctor = SAMPLE_CONVERSATIONS[selectedChat - 1];
+  const filteredDoctors = SAMPLE_CONVERSATIONS.filter(doc =>
+    doc.doctor.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    doc.specialty.toLowerCase().includes(searchQuery.toLowerCase())
+  );
 
   const handleSend = () => {
     if (message.trim()) {
@@ -23,60 +38,274 @@ export default function ConversationPage() {
     }
   };
 
+  const startRecording = async () => {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const mediaRecorder = new MediaRecorder(stream);
+      mediaRecorderRef.current = mediaRecorder;
+      audioChunksRef.current = [];
+
+      mediaRecorder.ondataavailable = (event) => {
+        audioChunksRef.current.push(event.data);
+      };
+
+      mediaRecorder.onstop = () => {
+        const audioBlob = new Blob(audioChunksRef.current, { type: 'audio/webm' });
+        setRecordedAudio({
+          blob: audioBlob,
+          url: URL.createObjectURL(audioBlob),
+          duration: mediaRecorder.stream ? Math.round(Date.now() / 1000) : 0,
+        });
+        stream.getTracks().forEach(track => track.stop());
+      };
+
+      mediaRecorder.start();
+      setIsRecording(true);
+    } catch (err) {
+      console.error('Error accessing microphone:', err);
+      alert('Unable to access microphone. Check permissions.');
+    }
+  };
+
+  const stopRecording = () => {
+    if (mediaRecorderRef.current) {
+      mediaRecorderRef.current.stop();
+      setIsRecording(false);
+    }
+  };
+
+  const handleFileUpload = (e) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      setUploadedFile({
+        name: file.name,
+        size: (file.size / 1024).toFixed(2),
+        type: file.type.split('/')[0],
+        file,
+      });
+    }
+  };
+
+  const clearMedia = () => {
+    setRecordedAudio(null);
+    setUploadedFile(null);
+    setDescription("");
+  };
+
+  const handleSendMedia = () => {
+    if ((recordedAudio || uploadedFile) && description.trim()) {
+      console.log('Sending:', { recordedAudio, uploadedFile, description });
+      clearMedia();
+    } else if (recordedAudio || uploadedFile) {
+      console.log('Sending:', { recordedAudio, uploadedFile, description: description || '(no description)' });
+      clearMedia();
+    }
+  };
+
   return (
     <div style={{ display: 'flex', gap: 20, padding: 28, height: 'calc(100vh - 120px)' }}>
-      {/* Chat list sidebar */}
-      <div style={{ width: 300, background: '#fff', borderRadius: 12, boxShadow: '0 2px 8px rgba(0,0,0,0.08)', display: 'flex', flexDirection: 'column' }}>
-        <div style={{ padding: 16, borderBottom: '1px solid var(--border)' }}>
-          <h3 style={{ margin: '0 0 12px', fontSize: 16 }}>Messages</h3>
-          <div className="search-box" style={{ margin: 0 }}>
-            <Icon name="search" size={14} color="var(--text-muted)" />
-            <input placeholder="Search conversations..." style={{ width: '100%' }} />
+      {/* Left: Media & Audio Upload */}
+      <div style={{ width: 320, background: '#fff', borderRadius: 12, boxShadow: '0 2px 8px rgba(0,0,0,0.08)', display: 'flex', flexDirection: 'column', padding: 16, overflow: 'hidden' }}>
+        <h4 style={{ margin: '0 0 14px', fontSize: 14, flexShrink: 0 }}>Send Media</h4>
+
+        <div style={{ flex: 1, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 14 }}>
+          {/* Audio Recording Section */}
+          <div style={{ background: 'var(--s50)', borderRadius: 10, padding: 12, flexShrink: 0 }}>
+            <div style={{ fontSize: 12, fontWeight: 600, marginBottom: 10 }}>Record Audio</div>
+            {!recordedAudio ? (
+              <button
+                className={`btn ${isRecording ? 'btn-danger' : 'btn-primary'}`}
+                onClick={isRecording ? stopRecording : startRecording}
+                style={{ width: '100%', fontSize: 13 }}
+              >
+                <Icon name={isRecording ? 'stop' : 'mic'} size={14} />
+                {isRecording ? 'Stop Recording' : 'Start Recording'}
+              </button>
+            ) : (
+              <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+                <audio
+                  src={recordedAudio.url}
+                  controls
+                  style={{ flex: 1, height: 28 }}
+                />
+                <button
+                  className="btn btn-outline btn-sm"
+                  onClick={() => setRecordedAudio(null)}
+                  style={{ padding: '6px 10px', flexShrink: 0 }}
+                >
+                  ✕
+                </button>
+              </div>
+            )}
+          </div>
+
+          {/* File Upload Section */}
+          <div style={{ background: 'var(--s50)', borderRadius: 10, padding: 12, flexShrink: 0 }}>
+            <div style={{ fontSize: 12, fontWeight: 600, marginBottom: 10 }}>Upload File</div>
+            {!uploadedFile ? (
+              <div
+                onClick={() => fileInputRef.current?.click()}
+                style={{
+                  border: '2px dashed var(--s300)',
+                  borderRadius: 8,
+                  padding: 16,
+                  textAlign: 'center',
+                  cursor: 'pointer',
+                  transition: 'all .2s',
+                }}
+                onMouseEnter={e => e.currentTarget.style.borderColor = 'var(--s600)'}
+                onMouseLeave={e => e.currentTarget.style.borderColor = 'var(--s300)'}
+              >
+                <div style={{ fontSize: 20, marginBottom: 6 }}>📎</div>
+                <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>Click to upload</div>
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/*,audio/*"
+                  onChange={handleFileUpload}
+                  style={{ display: 'none' }}
+                />
+              </div>
+            ) : (
+              <div style={{ background: '#fff', borderRadius: 8, padding: 10, display: 'flex', alignItems: 'center', gap: 8 }}>
+                <div style={{ fontSize: 18 }}>
+                  {uploadedFile.type === 'image' ? '🖼️' : '🎵'}
+                </div>
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <div style={{ fontSize: 11, fontWeight: 500, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                    {uploadedFile.name}
+                  </div>
+                  <div style={{ fontSize: 10, color: 'var(--text-muted)' }}>{uploadedFile.size} KB</div>
+                </div>
+                <button
+                  className="btn btn-outline btn-sm"
+                  onClick={() => setUploadedFile(null)}
+                  style={{ padding: '4px 8px', fontSize: 11, flexShrink: 0 }}
+                >
+                  ✕
+                </button>
+              </div>
+            )}
+          </div>
+
+          {/* Description */}
+          <div style={{ flexShrink: 0 }}>
+            <label className="form-label" style={{ fontSize: 12 }}>Add Description (Optional)</label>
+            <textarea
+              className="form-input"
+              placeholder="Describe your symptoms, concerns, or additional notes..."
+              value={description}
+              onChange={e => setDescription(e.target.value)}
+              style={{ minHeight: 70, margin: 0, fontSize: 12, resize: 'none' }}
+            />
           </div>
         </div>
 
-        <div style={{ flex: 1, overflowY: 'auto' }}>
-          {SAMPLE_CONVERSATIONS.map(conv => (
-            <div
-              key={conv.id}
-              onClick={() => setSelectedChat(conv.id)}
-              style={{
-                padding: '12px 16px',
-                borderLeft: selectedChat === conv.id ? '3px solid var(--s600)' : '3px solid transparent',
-                background: selectedChat === conv.id ? 'var(--s50)' : 'transparent',
-                cursor: 'pointer',
-              }}
+        {/* Send Button - Sticky at bottom */}
+        <div style={{ display: 'flex', gap: 8, marginTop: 14, flexShrink: 0 }}>
+          <button
+            className="btn btn-primary"
+            onClick={handleSendMedia}
+            disabled={!recordedAudio && !uploadedFile}
+            style={{ flex: 1, opacity: recordedAudio || uploadedFile ? 1 : 0.5, cursor: recordedAudio || uploadedFile ? 'pointer' : 'not-allowed', fontSize: 13 }}
+          >
+            <Icon name="send" size={14} /> Send
+          </button>
+          {(recordedAudio || uploadedFile) && (
+            <button
+              className="btn btn-outline"
+              onClick={clearMedia}
+              style={{ fontSize: 13 }}
             >
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'start', marginBottom: 4 }}>
-                <strong style={{ fontSize: 14 }}>{conv.doctor}</strong>
-                <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>{conv.time}</span>
-              </div>
-              <p style={{ margin: 0, fontSize: 12, color: 'var(--text-muted)', lineHeight: 1.4 }}>{conv.lastMsg.substring(0, 40)}...</p>
-              {conv.unread && <div style={{ width: 8, height: 8, borderRadius: '50%', background: 'var(--s600)', marginTop: 6 }} />}
-            </div>
-          ))}
+              Clear
+            </button>
+          )}
         </div>
       </div>
 
-      {/* Chat area */}
+      {/* Right: Chat Area with integrated doctor search */}
       <div style={{ flex: 1, background: '#fff', borderRadius: 12, boxShadow: '0 2px 8px rgba(0,0,0,0.08)', display: 'flex', flexDirection: 'column' }}>
-        {/* Header */}
-        <div style={{ padding: 16, borderBottom: '1px solid var(--border)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-          <div>
-            <h3 style={{ margin: '0 0 2px' }}>{SAMPLE_CONVERSATIONS[selectedChat - 1]?.doctor}</h3>
-            <p style={{ margin: 0, fontSize: 12, color: 'var(--text-muted)' }}>Online</p>
+        {/* Search & Doctor Selection */}
+        <div style={{ padding: 16, borderBottom: '1px solid var(--border)', flexShrink: 0 }}>
+          <div className="search-box" style={{ margin: 0, marginBottom: 8 }}>
+            <Icon name="search" size={14} color="var(--text-muted)" />
+            <input
+              placeholder="Search doctors..."
+              value={searchQuery}
+              onChange={e => {
+                setSearchQuery(e.target.value);
+                setShowDoctorList(true);
+              }}
+              onFocus={() => setShowDoctorList(true)}
+              style={{ width: '100%' }}
+            />
           </div>
-          <button className="btn btn-outline btn-sm">
-            <Icon name="phone" size={14} />
-          </button>
+
+          {/* Doctor dropdown list */}
+          {showDoctorList && (
+            <div style={{
+              background: 'var(--s50)',
+              borderRadius: 8,
+              border: '1px solid var(--border)',
+              maxHeight: 180,
+              overflowY: 'auto',
+              position: 'relative',
+              zIndex: 10,
+            }}>
+              {filteredDoctors.length === 0 ? (
+                <div style={{ padding: 12, fontSize: 12, color: 'var(--text-muted)', textAlign: 'center' }}>
+                  No doctors found
+                </div>
+              ) : (
+                filteredDoctors.map(doc => (
+                  <div
+                    key={doc.id}
+                    onClick={() => {
+                      setSelectedChat(doc.id);
+                      setSearchQuery("");
+                      setShowDoctorList(false);
+                    }}
+                    style={{
+                      padding: '10px 12px',
+                      borderBottom: '1px solid var(--border)',
+                      cursor: 'pointer',
+                      background: selectedChat === doc.id ? 'var(--s100)' : 'transparent',
+                      transition: 'all .2s',
+                    }}
+                    onMouseEnter={e => e.currentTarget.style.background = 'var(--s100)'}
+                    onMouseLeave={e => e.currentTarget.style.background = selectedChat === doc.id ? 'var(--s100)' : 'transparent'}
+                  >
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'start' }}>
+                      <strong style={{ fontSize: 12 }}>{doc.doctor}</strong>
+                      <span style={{ fontSize: 10, color: 'var(--s500)' }}>Available</span>
+                    </div>
+                    <p style={{ margin: '2px 0 0', fontSize: 11, color: 'var(--text-muted)' }}>{doc.specialty}</p>
+                  </div>
+                ))
+              )}
+            </div>
+          )}
         </div>
+
+        {/* Current Doctor Info */}
+        {currentDoctor && (
+          <div style={{ padding: 14, background: 'var(--s50)', borderBottom: '1px solid var(--border)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexShrink: 0 }}>
+            <div>
+              <h3 style={{ margin: 0, fontSize: 15 }}>{currentDoctor.doctor}</h3>
+              <p style={{ margin: '2px 0 0', fontSize: 11, color: 'var(--text-muted)' }}>Online · {currentDoctor.specialty}</p>
+            </div>
+            <button className="btn btn-outline btn-sm">
+              <Icon name="phone" size={14} />
+            </button>
+          </div>
+        )}
 
         {/* Messages */}
         <div style={{ flex: 1, overflowY: 'auto', padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
           {SAMPLE_MESSAGES.map(msg => (
             <div key={msg.id} style={{ display: 'flex', justifyContent: msg.sender === 'patient' ? 'flex-end' : 'flex-start' }}>
               <div style={{
-                maxWidth: '60%',
+                maxWidth: '65%',
                 background: msg.sender === 'patient' ? 'var(--s600)' : 'var(--s100)',
                 color: msg.sender === 'patient' ? '#fff' : '#000',
                 padding: '10px 14px',
@@ -90,8 +319,8 @@ export default function ConversationPage() {
           ))}
         </div>
 
-        {/* Input */}
-        <div style={{ padding: 16, borderTop: '1px solid var(--border)', display: 'flex', gap: 10 }}>
+        {/* Text Message Input */}
+        <div style={{ padding: 16, borderTop: '1px solid var(--border)', display: 'flex', gap: 10, flexShrink: 0 }}>
           <input
             className="form-input"
             placeholder="Type your message..."
