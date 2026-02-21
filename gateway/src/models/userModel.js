@@ -1,5 +1,5 @@
-const pool = require("../config/db").default;
-const { ROLES } = require("../constants/roles").default;
+const pool = require("../config/db");
+const { ROLES } = require("../constants/roles");
 
 async function findUserById(userId) {
   const result = await pool.query(

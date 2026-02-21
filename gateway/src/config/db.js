@@ -1,5 +1,5 @@
 require("dotenv").config();
-import { Pool } from "pg";
+const { Pool } = require("pg");
 
 const pool = new Pool({
   host: process.env.DB_HOST,
@@ -9,4 +9,4 @@ const pool = new Pool({
   database: process.env.DB_NAME,
 });
 
-export default pool;
+module.exports = pool;

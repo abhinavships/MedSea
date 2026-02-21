@@ -1,4 +1,4 @@
-const pool = require("../config/db").default;
+const pool = require("../config/db");
 
 async function findClinicianByUserId(userId) {
   const result = await pool.query(
