@@ -42,7 +42,7 @@ CREATE TABLE IF NOT EXISTS medical_records (
     audio_file_url TEXT,
     transcript TEXT NOT NULL,
     ml_entities JSONB,
-    rag_grounding JSONB,
+    rag_grounding JSONB,-
     clinical_soap JSONB,    
     patient_plan JSONB,
     signed_off_at TIMESTAMP WITH TIME ZONE,
