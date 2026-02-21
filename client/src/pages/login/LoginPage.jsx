@@ -1,6 +1,6 @@
 // src/pages/login/LoginPage.jsx
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 
 export default function LoginPage() {
@@ -9,6 +9,7 @@ export default function LoginPage() {
   const [error, setError] = useState("");
   const navigate = useNavigate();
   const { login, register } = useAuth();
+  const { role } = useParams();
 
   const [showSignup, setShowSignup] = useState(false);
   const [signupName, setSignupName] = useState("");
@@ -19,8 +20,10 @@ export default function LoginPage() {
   const handleSubmit = (e) => {
     e.preventDefault();
     if (!email) { setError("Please enter your email."); return; }
-    login(email, password);
-    navigate("/dashboard");
+    login(email, password, role);
+    // Navigate to role-specific dashboard if role provided
+    if (role) navigate(`/app/${role}/dashboard`);
+    else navigate("/app/dashboard");
   };
 
   const handleSignupSubmit = (e) => {
@@ -28,9 +31,10 @@ export default function LoginPage() {
     setSignupError("");
     if (!signupEmail) { setSignupError("Please enter an email."); return; }
     // create new user (demo). Replace with real API call.
-    register(signupName, signupEmail, signupPassword);
+    register(signupName, signupEmail, signupPassword, role);
     setShowSignup(false);
-    navigate("/dashboard");
+    if (role) navigate(`/app/${role}/dashboard`);
+    else navigate("/app/dashboard");
   };
 
   return (
@@ -87,8 +91,12 @@ export default function LoginPage() {
         padding: "56px 48px",
       }}>
         <div style={{ width: "100%" }}>
-          <h2 style={{ fontFamily: "var(--font-display)", fontSize: 28, color: "var(--s900)", marginBottom: 4 }}>Welcome back</h2>
-          <p style={{ fontSize: 13, color: "var(--text-muted)", marginBottom: 28 }}>Sign in to your MedSea account</p>
+          <h2 style={{ fontFamily: "var(--font-display)", fontSize: 28, color: "var(--s900)", marginBottom: 4 }}>
+            {role ? `Sign in as ${role.charAt(0).toUpperCase() + role.slice(1)}` : 'Welcome back'}
+          </h2>
+          <p style={{ fontSize: 13, color: "var(--text-muted)", marginBottom: 28 }}>
+            {role ? `Sign in to your ${role} account` : 'Sign in to your MedSea account'}
+          </p>
 
           <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: 14 }}>
             <div className="form-group">

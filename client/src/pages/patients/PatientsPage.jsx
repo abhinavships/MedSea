@@ -1,5 +1,6 @@
 // src/pages/patients/PatientsPage.jsx
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import { usePatients } from "../../context/PatientContext";
 import { useUI }       from "../../context/UIContext";
 import { usePagination } from "../../hooks/usePagination";
@@ -151,8 +152,12 @@ export default function PatientsPage() {
                   <td><span className={`chip badge-${p.status}`}>{p.status}</span></td>
                   <td>
                     <div style={{ display:"flex", gap:6 }}>
-                      <button className="btn btn-outline btn-sm"><Icon name="eye"  size={12} /></button>
-                      <button className="btn btn-outline btn-sm"><Icon name="edit" size={12} /></button>
+                      <Link to={`/app/patients/${p.id}/profile`} className="btn btn-outline btn-sm" style={{ display: 'inline-flex', alignItems: 'center' }}>
+                        <Icon name="eye"  size={12} />
+                      </Link>
+                      <Link to={`/app/patients/${p.id}/history`} className="btn btn-outline btn-sm" style={{ display: 'inline-flex', alignItems: 'center' }}>
+                        <Icon name="file" size={12} />
+                      </Link>
                       <button className="btn btn-danger btn-sm" onClick={() => handleDelete(p.id, p.name)}>
                         <Icon name="trash" size={12} />
                       </button>

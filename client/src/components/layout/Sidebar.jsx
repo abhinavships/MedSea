@@ -2,17 +2,7 @@
 import { NavLink, useNavigate } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import Icon, { icons } from "../ui/Icon";
-
-const navItems = [
-  { to: "/dashboard",    label: "Dashboard",    icon: "dash",     group: "Main" },
-  { to: "/patients",     label: "Patients",     icon: "patients", group: "Main" },
-  { to: "/appointments", label: "Appointments", icon: "appt",     group: "Clinical" },
-  { to: "/records",      label: "Records",      icon: "records",  group: "Clinical" },
-  { to: "/icd",          label: "ICD Codes",    icon: "icd",      group: "Clinical" },
-  { to: "/users",        label: "User List",    icon: "users",    group: "Admin" },
-];
-
-const groups = ["Main", "Clinical", "Admin"];
+import { getNavByRole } from "./SidebarNav";
 
 const sidebarStyle = {
   width: "var(--sidebar-w)",
@@ -28,6 +18,8 @@ const sidebarStyle = {
 export default function Sidebar() {
   const { currentUser, logout } = useAuth();
   const navigate = useNavigate();
+  const navItems = getNavByRole(currentUser?.role);
+  const groups = [...new Set(navItems.map(n => n.group))];
 
   const handleLogout = () => {
     logout();

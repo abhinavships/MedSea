@@ -35,7 +35,7 @@ export default function DashboardPage() {
           <div className="page-title">Good Morning, {currentUser?.name} 👋</div>
           <div className="page-sub">Here's your clinical overview for today</div>
         </div>
-        <button className="btn btn-primary" onClick={() => navigate("/appointments")}>
+        <button className="btn btn-primary" onClick={() => navigate("/app/appointments")}>
           <Icon name="plus" size={14} /> New Appointment
         </button>
       </div>
@@ -51,10 +51,10 @@ export default function DashboardPage() {
       {/* Main grid */}
       <div style={{ display: "grid", gridTemplateColumns: "1.6fr 1fr", gap: 20 }}>
         {/* Recent patients */}
-        <div className="card">
+          <div className="card">
           <div className="section-title">
             Recent Patients
-            <span onClick={() => navigate("/patients")}>View all →</span>
+            <span onClick={() => navigate("/app/patients")}>View all →</span>
           </div>
           {patients.slice(0, 6).map(p => (
             <div key={p.id} className="patient-row">
@@ -69,10 +69,10 @@ export default function DashboardPage() {
         </div>
 
         {/* Today's schedule */}
-        <div className="card">
+          <div className="card">
           <div className="section-title">
             Today's Schedule
-            <span onClick={() => navigate("/appointments")}>View all →</span>
+            <span onClick={() => navigate("/app/appointments")}>View all →</span>
           </div>
           {todayAppts.slice(0, 5).map(a => (
             <div key={a.id} className="appt-item">
