@@ -16,7 +16,6 @@ CREATE TABLE IF NOT EXISTS clinicians (
     first_name VARCHAR(100) NOT NULL,
     last_name VARCHAR(100) NOT NULL,
     specialty VARCHAR(100) NOT NULL,
-    license_number VARCHAR(50) UNIQUE NOT NULL
 );
 
 CREATE TABLE IF NOT EXISTS patients (
