@@ -1,4 +1,4 @@
-const { ROLES } = require("../constants/roles").default;
+const { ROLES } = require("../constants/roles");
 const {
   findUserByEmail,
   findUserByResetToken,
