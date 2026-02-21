@@ -9,15 +9,15 @@ const DOCTORS = [
 
 export default function DoctorsListPage() {
   return (
-    <div style={{ padding: 28 }}>
+    <div style={{ minHeight: 'calc(100vh - 120px)', background: '#f8f9fb', padding: 28 }}>
       <div>
-        <h2 style={{ margin: 0 }}>My Healthcare Team</h2>
-        <p style={{ color: 'var(--text-muted)', marginTop: 4 }}>Your assigned doctors and healthcare providers</p>
+        <h2 style={{ margin: 0, fontSize: 22 }}>My Healthcare Team</h2>
+        <p style={{ color: 'var(--text-muted)', marginTop: 4, fontSize: 14 }}>Your assigned doctors and healthcare providers</p>
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: 18, marginTop: 20 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: 18, marginTop: 20 }}>
         {DOCTORS.map(doc => (
-          <div key={doc.id} className="card" style={{ display: 'flex', flexDirection: 'column', padding: 18 }}>
+          <div key={doc.id} className="card" style={{ display: 'flex', flexDirection: 'column', padding: 18, background: '#fff', borderRadius: 12, boxShadow: '0 2px 8px rgba(0,0,0,0.08)' }}>
             <div style={{ display: 'flex', alignItems: 'start', gap: 12, marginBottom: 14 }}>
               <div style={{
                 width: 56,
@@ -28,12 +28,13 @@ export default function DoctorsListPage() {
                 alignItems: 'center',
                 justifyContent: 'center',
                 color: '#fff',
-                fontSize: 20,
+                fontSize: 24,
+                flexShrink: 0,
               }}>
                 👨‍⚕️
               </div>
-              <div style={{ flex: 1 }}>
-                <h3 style={{ margin: 0, fontSize: 16 }}>{doc.name}</h3>
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <h3 style={{ margin: 0, fontSize: 15, fontWeight: 600 }}>{doc.name}</h3>
                 <p style={{ margin: '4px 0 0', fontSize: 12, color: 'var(--text-muted)' }}>{doc.specialty}</p>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 6 }}>
                   <div style={{
@@ -41,6 +42,7 @@ export default function DoctorsListPage() {
                     height: 8,
                     borderRadius: '50%',
                     background: doc.status === 'online' ? '#10b981' : '#9ca3af',
+                    flexShrink: 0,
                   }} />
                   <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>{doc.status}</span>
                 </div>
@@ -51,11 +53,11 @@ export default function DoctorsListPage() {
               Last visit: {doc.lastVisit}
             </div>
 
-            <div style={{ display: 'flex', gap: 8 }}>
-              <button className="btn btn-outline" style={{ flex: 1, padding: 10, fontSize: 12 }}>
+            <div style={{ display: 'flex', gap: 10, flexDirection: 'row' }}>
+              <button className="btn btn-outline" style={{ flex: 1, padding: '10px 12px', fontSize: 12 }}>
                 <Icon name="chat" size={12} /> Message
               </button>
-              <button className="btn btn-primary" style={{ flex: 1, padding: 10, fontSize: 12 }}>
+              <button className="btn btn-primary" style={{ flex: 1, padding: '10px 12px', fontSize: 12 }}>
                 <Icon name="phone" size={12} /> Call
               </button>
             </div>

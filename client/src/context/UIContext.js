@@ -4,7 +4,8 @@ import { createContext, useContext, useState, useCallback } from "react";
 const UIContext = createContext(null);
 
 export function UIProvider({ children }) {
-  const [sidebarOpen, setSidebarOpen] = useState(true);
+  // Initialize sidebar state based on screen size
+  const [sidebarOpen, setSidebarOpen] = useState(window.innerWidth >= 1024);
   const [toasts, setToasts] = useState([]);
 
   const toast = useCallback((message, type = "success") => {
@@ -23,3 +24,4 @@ export function UIProvider({ children }) {
 }
 
 export const useUI = () => useContext(UIContext);
+

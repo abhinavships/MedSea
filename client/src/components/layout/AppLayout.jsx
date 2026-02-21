@@ -1,6 +1,7 @@
 // src/components/layout/AppLayout.jsx
 import { Outlet } from "react-router-dom";
 import Sidebar from "./Sidebar";
+import Icon from "../ui/Icon";
 import { useUI } from "../../context/UIContext";
 
 const toastColors = {
@@ -10,12 +11,58 @@ const toastColors = {
 };
 
 export default function AppLayout() {
-  const { toasts, dismissToast } = useUI();
+  const { toasts, dismissToast, sidebarOpen, setSidebarOpen } = useUI();
 
   return (
     <div className="app-shell">
+      {/* Mobile Sidebar Overlay */}
+      {sidebarOpen && (
+        <div 
+          style={{
+            position: 'fixed',
+            inset: 0,
+            background: 'rgba(0,0,0,0.5)',
+            zIndex: 999,
+            display: 'none',
+          }}
+          className="mobile-overlay"
+          onClick={() => setSidebarOpen(false)}
+        />
+      )}
+      
       <Sidebar />
+      
       <main className="main-content">
+        {/* Mobile Menu Toggle */}
+        <div style={{
+          display: 'none',
+          padding: '12px 16px',
+          borderBottom: '1px solid var(--border)',
+          background: '#fff',
+        }}
+        className="mobile-menu-toggle">
+          <button 
+            onClick={() => setSidebarOpen(!sidebarOpen)}
+            style={{
+              background: 'none',
+              border: 'none',
+              cursor: 'pointer',
+              padding: 0,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              width: 40,
+              height: 40,
+              borderRadius: 8,
+              transition: 'background 0.2s',
+            }}
+            onMouseEnter={e => e.target.style.background = 'var(--s100)'}
+            onMouseLeave={e => e.target.style.background = 'none'}
+          >
+            <Icon name="menu" size={20} />
+          </button>
+        </div>
+        
         <Outlet />
       </main>
 

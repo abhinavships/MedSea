@@ -33,66 +33,87 @@ export default function PatientHistory() {
   const byType = records.reduce((acc, r) => { acc[r.type] = (acc[r.type]||0)+1; return acc; }, {});
 
   return (
-    <div style={{ padding: 28 }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
-        <h2 style={{ margin: 0 }}>{patient.name} — History</h2>
-        <div style={{ color: 'var(--text-muted)' }}>{total} reports</div>
-        <Link to={`/app/patients/${patient.id}/profile`} className="btn btn-outline" style={{ marginLeft: 'auto' }}>Back to profile</Link>
+    <div style={{ minHeight: '100vh', background: '#f8f9fb', padding: 28 }}>
+      {/* Header */}
+      <div className="fade-up" style={{ marginBottom: 28 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 16, justifyContent: 'space-between', flexWrap: 'wrap' }}>
+          <div>
+            <h2 style={{ margin: 0, fontSize: 26 }}>{patient.name}</h2>
+            <p style={{ margin: '8px 0 0', color: 'var(--text-muted)' }}>Medical History & Records ({total} reports)</p>
+          </div>
+          <Link to={`/app/patients/${patient.id}/profile`} className="btn btn-outline" style={{ textDecoration: 'none' }}>Back to profile</Link>
+        </div>
       </div>
 
-      <div style={{ display: 'flex', gap: 18, marginTop: 18 }}>
-        <div style={{ width: 320 }}>
-          <div className="card">
-            <div className="section-title">Statistics</div>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
-              <div><strong>Total reports</strong><div style={{ color: 'var(--text-muted)' }}>{total}</div></div>
-              <div><strong>Last visit</strong><div style={{ color: 'var(--text-muted)' }}>{patient.lastVisit}</div></div>
-              {Object.keys(byType).map(t => (
-                <div key={t}><strong>{t}</strong><div style={{ color: 'var(--text-muted)' }}>{byType[t]}</div></div>
-              ))}
+      {/* Responsive Grid - Sidebar on desktop, stacked on mobile */}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: 20 }}>
+        {/* Statistics Panel */}
+        <div className="card fade-up" style={{ padding: 20, minHeight: 300 }}>
+          <div className="section-title" style={{ marginBottom: 16 }}>Statistics</div>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+            <div style={{ borderBottom: '1px solid var(--border)', paddingBottom: 12 }}>
+              <div style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 4 }}>Total Reports</div>
+              <div style={{ fontSize: 24, fontWeight: 700 }}>{total}</div>
             </div>
-          </div>
+            <div style={{ borderBottom: '1px solid var(--border)', paddingBottom: 12 }}>
+              <div style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 4 }}>Last Visit</div>
+              <div style={{ fontSize: 14, fontWeight: 500 }}>{patient.lastVisit}</div>
+            </div>
 
-          <div className="card" style={{ marginTop: 12 }}>
-            <div className="section-title">Report Types</div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-              {Object.entries(byType).map(([k,v]) => (
-                <div key={k} style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                  <div style={{ width: 100 }}>{k}</div>
-                  <div style={{ flex: 1, background: '#f1f5f9', height: 10, borderRadius: 6 }}>
-                    <div style={{ width: `${Math.min(100, v*25)}%`, height: '100%', background: 'var(--s600)', borderRadius: 6 }} />
+            <div>
+              <div className="section-title" style={{ fontSize: 14, marginBottom: 12 }}>Report Breakdown</div>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                {Object.entries(byType).map(([k, v]) => (
+                  <div key={k}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 4 }}>
+                      <span style={{ fontSize: 12 }}>{k}</span>
+                      <span style={{ fontSize: 12, fontWeight: 500 }}>{v}</span>
+                    </div>
+                    <div style={{ width: '100%', background: '#f1f5f9', height: 8, borderRadius: 4 }}>
+                      <div style={{ width: `${Math.min(100, v * 25)}%`, height: '100%', background: 'var(--s600)', borderRadius: 4, transition: 'width .3s' }} />
+                    </div>
                   </div>
-                  <div style={{ width: 28, textAlign: 'right' }}>{v}</div>
-                </div>
-              ))}
+                ))}
+              </div>
             </div>
           </div>
         </div>
 
-        <div style={{ flex: 1 }}>
-          <div className="card">
-            <div className="section-title">Reports</div>
-            {records.length === 0 ? (
-              <div className="empty-state"><div className="empty-icon">📄</div><p>No reports available for this patient.</p></div>
-            ) : (
-              <table className="data-table">
-                <thead><tr><th>Date</th><th>Type</th><th>Diagnosis</th><th>Doctor</th><th>Actions</th></tr></thead>
+        {/* Records Table - Responsive */}
+        <div className="card fade-up" style={{ padding: 20, gridColumn: 'auto / span 1', minHeight: 300 }}>
+          <div className="section-title" style={{ marginBottom: 16 }}>Medical Records</div>
+          {records.length === 0 ? (
+            <div className="empty-state"><div className="empty-icon">📄</div><p>No reports available for this patient.</p></div>
+          ) : (
+            <div style={{ overflowX: 'auto' }}>
+              <table className="data-table" style={{ fontSize: '13px' }}>
+                <thead>
+                  <tr>
+                    <th>Date</th>
+                    <th>Type</th>
+                    <th style={{ minWidth: '150px' }}>Diagnosis</th>
+                    <th>Doctor</th>
+                    <th style={{ textAlign: 'center' }}>Action</th>
+                  </tr>
+                </thead>
                 <tbody>
                   {records.map(r => (
                     <tr key={`${r.id}-${r.date}`}>
-                      <td>{r.date}</td>
-                      <td>{r.type}</td>
+                      <td><strong>{r.date}</strong></td>
+                      <td><span className="chip chip-blue" style={{ fontSize: 11 }}>{r.type}</span></td>
                       <td>{r.diagnosis}</td>
-                      <td>{r.doctor}</td>
-                      <td>
-                        <button className="btn btn-outline btn-sm" onClick={() => downloadReport(patient.name, r)}>Download</button>
+                      <td style={{ fontSize: 12, color: 'var(--text-muted)' }}>{r.doctor}</td>
+                      <td style={{ textAlign: 'center' }}>
+                        <button className="btn btn-outline btn-sm" onClick={() => downloadReport(patient.name, r)} style={{ fontSize: 11 }}>
+                          Download
+                        </button>
                       </td>
                     </tr>
                   ))}
                 </tbody>
               </table>
-            )}
-          </div>
+            </div>
+          )}
         </div>
       </div>
     </div>
