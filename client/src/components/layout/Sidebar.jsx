@@ -1,8 +1,9 @@
 // src/components/layout/Sidebar.jsx
 import { NavLink, useNavigate } from "react-router-dom";
-import { useAuth } from "../../context/AuthContext";
-import { useUI } from "../../context/UIContext";
-import Icon, { icons } from "../ui/Icon";
+import { useAuth } from "../../context/AuthContext.jsx";
+import { useUI } from "../../context/UIContext.jsx";
+import Icon, { icons } from "../ui/Icon.jsx";
+// nav list is resolved per-role via SidebarNav.getNavByRole
 import { getNavByRole } from "./SidebarNav";
 
 const sidebarStyle = {
@@ -21,7 +22,7 @@ export default function Sidebar() {
   const { currentUser, logout } = useAuth();
   const { sidebarOpen, setSidebarOpen } = useUI();
   const navigate = useNavigate();
-  const navItems = getNavByRole(currentUser?.role);
+  const navItems = getNavByRole(currentUser?.normalizedRole ?? currentUser?.role);
   const groups = [...new Set(navItems.map(n => n.group))];
 
   const handleLogout = () => {
@@ -104,7 +105,14 @@ export default function Sidebar() {
             </div>
             <div>
               <p style={{ fontSize: 13, fontWeight: 600, color: "#fff" }}>{currentUser?.name || "User"}</p>
-              <p style={{ fontSize: 11, color: "var(--s400)" }}>{currentUser?.role}</p>
+              <p style={{ fontSize: 11, color: "var(--s400)" }}>
+                {(() => {
+                  const r = currentUser?.normalizedRole ?? currentUser?.role;
+                  if (!r) return '';
+                  const label = String(r).replace(/_/g, ' ').toLowerCase();
+                  return label.charAt(0).toUpperCase() + label.slice(1);
+                })()}
+              </p>
             </div>
           </div>
           <div

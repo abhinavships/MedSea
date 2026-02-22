@@ -2,7 +2,7 @@
 import { Outlet } from "react-router-dom";
 import Sidebar from "./Sidebar";
 import Icon from "../ui/Icon";
-import { useUI } from "../../context/UIContext";
+import { useUI } from "../../context/UIContext.jsx";
 
 const toastColors = {
   success: { bg: "var(--s500)", border: "var(--s600)" },
