@@ -1,5 +1,3 @@
-// src/components/ui/Pagination.jsx
-
 export default function Pagination({ page, totalPages, onPage }) {
   if (totalPages <= 1) return null;
   return (
