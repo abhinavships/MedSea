@@ -1,61 +1,121 @@
-// src/routers/AppRouter.jsx
-import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
-import { useAuth } from "../context/AuthContext";
-import AppLayout from "../components/layout/AppLayout";
-import LoginPage       from "../pages/login/LoginPage";
-import DashboardPage   from "../pages/dashboard/DashboardPage";
-import LandingPage     from "../pages/landing/LandingPage";
-import PatientDashboard from "../pages/dashboard/PatientDashboard";
-import DoctorDashboard  from "../pages/dashboard/DoctorDashboard";
-import AdminDashboard   from "../pages/dashboard/AdminDashboard";
-import PatientsPage    from "../pages/patients/PatientsPage";
-import AppointmentsPage from "../pages/appointments/AppointmentsPage";
-import RecordsPage     from "../pages/records/RecordsPage";
-import IcdPage         from "../pages/icd/IcdPage";
-import PatientProfile  from "../pages/patients/PatientProfile";
-import PatientHistory  from "../pages/patients/PatientHistory";
-import ConversationPage from "../pages/patient/ConversationPage";
-import DoctorsListPage from "../pages/patient/DoctorsListPage";
-import UsersPage       from "../pages/users/UsersPage";
-import ErrorPage       from "../pages/error/ErrorPage";
+import { Routes, Route, Navigate } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext';
 
-function ProtectedRoute({ children }) {
-  const { currentUser } = useAuth();
-  return currentUser ? children : <Navigate to="/login" replace />;
+// Layouts
+import { DashboardLayout } from '../components/layouts/DashboardLayout';
+
+// Public Pages
+import { LandingPage } from '../pages/public/LandingPage';
+import { LoginPage } from '../pages/auth/LoginPage';
+import { RegisterPage } from '../pages/auth/RegisterPage';
+import { ForgotPasswordPage } from '../pages/auth/ForgotPasswordPage';
+
+// Dashboard Pages
+import { PatientDashboard } from '../pages/patient/PatientDashboard';
+import { ClinicianDashboard } from '../pages/clinician/ClinicianDashboard';
+
+// Patient Pages
+import { PatientConsultations } from '../pages/patient/PatientConsultations';
+import { PatientMedicalHistory } from '../pages/patient/PatientMedicalHistory';
+import { PatientProfile } from '../pages/patient/PatientProfile';
+import { PatientRecordingPage } from '../pages/patient/PatientRecordingPage';
+
+// Clinician Pages
+import { ClinicianPatients } from '../pages/clinician/ClinicianPatients';
+import { ClinicianConsultations } from '../pages/clinician/ClinicianConsultations';
+import { NewConsultation } from '../pages/clinician/NewConsultation';
+import { ConsultationRoom } from '../pages/clinician/ConsultationRoom';
+import { ClinicianProfile } from '../pages/clinician/ClinicianProfile';
+
+// Shared Pages
+import { ConsultationDetail } from '../pages/shared/ConsultationDetail';
+import { NotFoundPage } from '../pages/public/NotFoundPage';
+
+// Loading Component
+import { LoadingScreen } from '../components/ui/LoadingScreen';
+
+function ProtectedRoute({ children, allowedRoles }) {
+  const { isAuthenticated, user, loading } = useAuth();
+
+  if (loading) {
+    return <LoadingScreen />;
+  }
+
+  if (!isAuthenticated) {
+    return <Navigate to="/login" replace />;
+  }
+
+  if (allowedRoles && !allowedRoles.includes(user?.role)) {
+    return <Navigate to="/dashboard" replace />;
+  }
+
+  return children;
 }
 
-export default function AppRouter() {
-  return (
-    <BrowserRouter>
-      <Routes>
-        <Route path="/" element={<LandingPage />} />
-        <Route path="/login/:role?" element={<LoginPage />} />
+function PublicRoute({ children }) {
+  const { isAuthenticated, loading } = useAuth();
 
+  if (loading) {
+    return <LoadingScreen />;
+  }
+
+  if (isAuthenticated) {
+    return <Navigate to="/dashboard" replace />;
+  }
+
+  return children;
+}
+
+function DashboardRedirect() {
+  const { user } = useAuth();
+  
+  if (user?.role === 'CLINICIAN') {
+    return <ClinicianDashboard />;
+  }
+  return <PatientDashboard />;
+}
+
+export function AppRouter() {
+  return (
+    <Routes>
+      {/* Public Routes */}
+      <Route path="/" element={<LandingPage />} />
+      <Route path="/login" element={<PublicRoute><LoginPage /></PublicRoute>} />
+      <Route path="/register" element={<PublicRoute><RegisterPage /></PublicRoute>} />
+      <Route path="/forgot-password" element={<PublicRoute><ForgotPasswordPage /></PublicRoute>} />
+
+      {/* Protected Dashboard Routes */}
+      <Route path="/" element={<ProtectedRoute><DashboardLayout /></ProtectedRoute>}>
+        <Route path="dashboard" element={<DashboardRedirect />} />
+        
+        {/* Patient Routes */}
+        <Route path="consultations" element={<ProtectedRoute allowedRoles={['PATIENT']}><PatientConsultations /></ProtectedRoute>} />
+        <Route path="medical-history" element={<ProtectedRoute allowedRoles={['PATIENT']}><PatientMedicalHistory /></ProtectedRoute>} />
         <Route
-          path="/app"
+          path="/record"
           element={
-            <ProtectedRoute>
-              <AppLayout />
+            <ProtectedRoute allowedRoles={['PATIENT']}>
+              <PatientRecordingPage />
             </ProtectedRoute>
           }
-        >
-          <Route index element={<Navigate to="/app/dashboard" replace />} />
-          <Route path="dashboard"    element={<DashboardPage />} />
-          <Route path="patient/dashboard" element={<PatientDashboard />} />
-          <Route path="doctor/dashboard"  element={<DoctorDashboard />} />
-          <Route path="admin/dashboard"   element={<AdminDashboard />} />
-          <Route path="patients"     element={<PatientsPage />} />
-          <Route path="patients/:id/profile" element={<PatientProfile />} />
-          <Route path="patients/:id/history" element={<PatientHistory />} />
-          <Route path="conversations" element={<ConversationPage />} />
-          <Route path="doctors" element={<DoctorsListPage />} />
-          <Route path="appointments" element={<AppointmentsPage />} />
-          <Route path="records"      element={<RecordsPage />} />
-          <Route path="icd"          element={<IcdPage />} />
-          <Route path="users"        element={<UsersPage />} />
-          <Route path="*"            element={<ErrorPage />} />
-        </Route>
-      </Routes>
-    </BrowserRouter>
+        />
+        
+        {/* Clinician Routes */}
+        <Route path="patients" element={<ProtectedRoute allowedRoles={['CLINICIAN']}><ClinicianPatients /></ProtectedRoute>} />
+        <Route path="clinician/consultations" element={<ProtectedRoute allowedRoles={['CLINICIAN']}><ClinicianConsultations /></ProtectedRoute>} />
+        <Route path="new-consultation" element={<ProtectedRoute allowedRoles={['CLINICIAN']}><NewConsultation /></ProtectedRoute>} />
+        
+        {/* Shared Routes */}
+        <Route path="consultation/:id" element={<ConsultationDetail />} />
+        <Route path="profile" element={<ProtectedRoute allowedRoles={['PATIENT']}><PatientProfile /></ProtectedRoute>} />
+        <Route path="clinician/profile" element={<ProtectedRoute allowedRoles={['CLINICIAN']}><ClinicianProfile /></ProtectedRoute>} />
+      </Route>
+
+      {/* Consultation Room - Full Screen */}
+      <Route path="/room/:id" element={<ProtectedRoute allowedRoles={['CLINICIAN']}><ConsultationRoom /></ProtectedRoute>} />
+
+      {/* 404 */}
+      <Route path="*" element={<NotFoundPage />} />
+    </Routes>
   );
 }
