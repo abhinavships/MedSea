@@ -1,7 +1,7 @@
 // src/pages/users/UsersPage.jsx
 import { useState } from "react";
-import { USERS } from "../../data/seedData";
-import { useUI } from "../../context/UIContext";
+import { USERS } from "../../data/seedData.js";
+import { useUI } from "../../context/UIContext.jsx";
 import Icon from "../../components/ui/Icon";
 
 export default function UsersPage() {
