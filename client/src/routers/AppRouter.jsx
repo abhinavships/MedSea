@@ -33,6 +33,9 @@ import { NotFoundPage } from '../pages/public/NotFoundPage';
 
 // Loading Component
 import { LoadingScreen } from '../components/ui/LoadingScreen';
+import AdminDashboard from '../pages/admin/AdminDashboard';
+import AdminUsers from '../pages/admin/AdminUsers';
+import ConsultationDetailPage from '../pages/patient/ConsultationDetailPage';
 
 function ProtectedRoute({ children, allowedRoles }) {
   const { isAuthenticated, user, loading } = useAuth();
@@ -104,6 +107,11 @@ export function AppRouter() {
         <Route path="patients" element={<ProtectedRoute allowedRoles={['CLINICIAN']}><ClinicianPatients /></ProtectedRoute>} />
         <Route path="clinician/consultations" element={<ProtectedRoute allowedRoles={['CLINICIAN']}><ClinicianConsultations /></ProtectedRoute>} />
         <Route path="new-consultation" element={<ProtectedRoute allowedRoles={['CLINICIAN']}><NewConsultation /></ProtectedRoute>} />
+        <Route path="/consultation/:id" element={
+          <ProtectedRoute>
+            <ConsultationDetailPage />
+          </ProtectedRoute>
+        } />
         
         {/* Shared Routes */}
         <Route path="consultation/:id" element={<ConsultationDetail />} />
@@ -114,7 +122,20 @@ export function AppRouter() {
       {/* Consultation Room - Full Screen */}
       <Route path="/room/:id" element={<ProtectedRoute allowedRoles={['CLINICIAN']}><ConsultationRoom /></ProtectedRoute>} />
 
-      {/* 404 */}
+              {/* Admin routes */}
+        <Route path="/admin" element={
+          <ProtectedRoute allowedRoles={['SUPER_ADMIN']}>
+            <DashboardLayout />
+          </ProtectedRoute>
+        }>
+          <Route index element={<Navigate to="/admin/dashboard" replace />} />
+          <Route path="dashboard" element={<AdminDashboard />} />
+          <Route path="users" element={<AdminUsers />} />
+          {/* <Route path="clinicians" element={<AdminClinicians />} />
+          <Route path="patients" element={<AdminPatients />} />
+          <Route path="analytics" element={<AdminAnalytics />} />
+          <Route path="settings" element={<AdminSettings />} /> */}
+        </Route>
       <Route path="*" element={<NotFoundPage />} />
     </Routes>
   );

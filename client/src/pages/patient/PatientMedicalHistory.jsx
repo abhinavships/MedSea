@@ -345,4 +345,4 @@ export function PatientMedicalHistory() {
       </div>
     </div>
   );
-}
+} 
