@@ -1,0 +1,15 @@
+runtime: nodejs20
+
+env_variables:
+  VITE_API_URL: "https://gateway-1043413239343.asia-south1.run.app/api"
+
+handlers:
+  - url: /(.*)
+    static_files: dist/\1
+    upload: dist/(.*)
+    secure: always
+
+  - url: /.*
+    static_files: dist/index.html
+    upload: dist/index.html
+    secure: always

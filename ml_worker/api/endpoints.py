@@ -1,203 +1,162 @@
-"""
-Optimized API endpoints with async processing.
-Target: < 3 second total response time.
-"""
-import time
-import asyncio
-from typing import Optional
+import tempfile
+import os
 from fastapi import APIRouter, UploadFile, File, Form, HTTPException
-from dataclasses import asdict
+from api.schemas import TextAnalyzeRequest, ProcessConsultationResponse
 
-from core_ml.model_loader import ModelRegistry
-from core_ml.audio_engine import AudioEngine
-from core_ml.rag_engine import RAGEngine
-from core_ml.synthesizer import generate_ai_summary
-from core_ml.vitals_extractor import extract_vitals, get_risk_flags
+from core_ml.audio import transcribe_audio
+from core_ml.reasoning import get_engine, build_emr_report
+from core_ml.ner import extract_patient_info, extract_vitals, extract_duration, extract_clinical_entities
 
 router = APIRouter()
 
-@router.post("/process-consultation")
-async def process_consultation(
-    audio_file: UploadFile = File(...),
-    use_case: str = Form("general_practice"),
-    skip_transcription: bool = Form(False),
-    transcript_override: Optional[str] = Form(None)
-):
+def _format_for_nodejs(report: dict, entities: dict, reasoning_data: dict, transcript: str) -> dict:
     """
-    Master endpoint for consultation processing.
-    
-    Pipeline:
-    1. Audio → Transcription (Whisper)
-    2. Text → Entity Extraction (BioBERT)
-    3. Entities → ICD-10 Codes (ChromaDB)
-    4. Diagnosis → Drug Recommendations (ChromaDB)
-    5. All → Clinical Documentation
-    
-    Target: < 3 seconds total
+    Transforms our internal SOAP report into the exact schema 
+    expected by the Node.js updateMedicalRecordWithMLResults function.
     """
-    start_time = time.time()
-    timings = {}
-    
-    # Get preloaded model registry
-    registry = ModelRegistry()
-    if not registry.is_ready():
-        raise HTTPException(500, "Models not loaded. Server still initializing.")
-    
-    # ─── Step 1: Transcription ────────────────────────────────────
-    t0 = time.time()
-    
-    if skip_transcription and transcript_override:
-        transcript = transcript_override
-    else:
-        audio_bytes = await audio_file.read()
-        audio_engine = AudioEngine()
-        transcript = await audio_engine.transcribe_bytes(audio_bytes)
-    
-    timings["transcription_ms"] = round((time.time() - t0) * 1000, 2)
-    
-    if not transcript.strip():
-        transcript = "No speech detected in audio."
-    
-    # ─── Step 2: Entity Extraction ────────────────────────────────
-    t0 = time.time()
-    entities = registry.extract_entities(transcript)
-    timings["ner_ms"] = round((time.time() - t0) * 1000, 2)
-    
-    # ─── Step 3: Vital Signs Extraction ───────────────────────────
-    t0 = time.time()
-    vitals = extract_vitals(transcript)
-    vitals_dict = [asdict(v) for v in vitals]
-    risk_flags = get_risk_flags(vitals, transcript)
-    timings["vitals_ms"] = round((time.time() - t0) * 1000, 2)
-    
-    # ─── Step 4: RAG - ICD-10 & Drug Retrieval ────────────────────
-    t0 = time.time()
-    rag = RAGEngine()
-    
-    # Get differential diagnosis using symptom aggregation
-    symptoms = entities.get("symptoms", [])
-    if symptoms:
-        ddx = rag.get_differential_diagnosis(symptoms, top_k=5)
-    else:
-        # Fallback: query with full transcript
-        ddx = rag.get_icd_codes(transcript[:500], top_k=5)
-    
-    # Get top diagnosis
-    top_diagnosis = ddx[0].description if ddx else "Unknown"
-    
-    # Get drug recommendations
-    medication_plan = rag.get_treatment_plan(
-        diagnosis=top_diagnosis,
-        symptoms=symptoms,
-        top_k=5
-    )
-    
-    timings["rag_ms"] = round((time.time() - t0) * 1000, 2)
-    
-    # ─── Step 5: Generate Clinical Documentation ──────────────────
-    t0 = time.time()
-    final_summary = generate_ai_summary(
-        transcript=transcript,
-        entities=entities,
-        diagnosis=top_diagnosis,
-        treatment=medication_plan,
-        use_case=use_case
-    )
-    timings["synthesis_ms"] = round((time.time() - t0) * 1000, 2)
-    
-    # ─── Compile Response ─────────────────────────────────────────
-    total_time = round((time.time() - start_time) * 1000, 2)
-    
-    return {
-        "metadata": {
-            "processing_time_ms": total_time,
-            "timings": timings,
-            "active_use_case": use_case,
-            "models_ready": True
-        },
-        "transcript_data": transcript,
-        "ml_extracted_entities": entities,
-        "vitals": vitals_dict,
-        "risk_flags": risk_flags,
-        "rag_grounding_codes": {
-            "differential_diagnosis": [
-                {
-                    "code": r.code,
-                    "description": r.description,
-                    "confidence": r.category,
-                    "score": r.score
-                }
-                for r in ddx
-            ],
-            "recommended_treatment": [
-                {
-                    "generic": r.generic,
-                    "brand": r.brand,
-                    "indications": r.indications,
-                    "score": r.score
-                }
-                for r in medication_plan
-            ]
-        },
-        "clinical_documentation": final_summary["clinical_summary"],
-        "patient_translation": final_summary["patient_recovery_plan"]
-    }
 
+    clinical_terms = reasoning_data.get("clinical_terms", [])
+    
+    matched_symptoms = []
+    ranked_diseases = reasoning_data.get("ranked_diseases", [])
+    for disease in ranked_diseases[:3]:
+        for sym in disease.get("matched_symptoms", []):
+            if isinstance(sym, dict):
+                matched_symptoms.append(sym.get("symptom", ""))
+            elif isinstance(sym, str):
+                matched_symptoms.append(sym)
+    
+    raw_symptoms = [d["text"] for d in entities.get("diseases", [])]
+    
+    all_symptoms = list(dict.fromkeys(clinical_terms + matched_symptoms + raw_symptoms))
+    all_symptoms = [s for s in all_symptoms if s and len(s) > 2]
+    
+    predicted_diseases = [d["disease_name"] for d in ranked_diseases]
+    
+    extracted_chemicals = [c["text"] for c in entities.get("chemicals", [])]
+    
+    treatment_meds = []
+    for tx in reasoning_data.get("treatment_plan", []):
+        for drug in tx.get("fda_drugs", []):
+            if drug.get("generic"):
+                treatment_meds.append(drug["generic"])
+            elif drug.get("brand"):
+                treatment_meds.append(drug["brand"])
 
-@router.post("/transcribe")
-async def transcribe_only(audio_file: UploadFile = File(...)):
-    """Transcription-only endpoint for real-time streaming."""
-    start = time.time()
-    
-    audio_bytes = await audio_file.read()
-    audio_engine = AudioEngine()
-    transcript = await audio_engine.transcribe_bytes(audio_bytes)
-    
     return {
         "transcript": transcript,
-        "processing_time_ms": round((time.time() - start) * 1000, 2)
+        "ml_extracted_entities": {
+            "symptoms": all_symptoms,
+            "diseases": predicted_diseases,
+            "medications": extracted_chemicals,
+            "recommended_medications": treatment_meds
+        },
+        "rag_grounding_codes": {
+            "differential_diagnosis": report["assessment"].get("all_icd10_codes", []),
+            "recommended_treatment": report["plan"].get("medications", [])
+        },
+        "clinical_documentation": {
+            "soap_note": report
+        },
+        "patient_translation": {
+            "summary": report.get("patient_summary", "No summary available."),
+            "recommendations": _extract_recommendations(report)
+        }
     }
 
 
-@router.post("/extract-entities")
-async def extract_entities_only(text: str = Form(...)):
-    """Entity extraction endpoint for testing."""
-    start = time.time()
+def _extract_recommendations(report: dict) -> list:
+    """Extract patient-friendly recommendations from the report."""
+    recommendations = []
     
-    registry = ModelRegistry()
-    entities = registry.extract_entities(text)
+    for inv in report.get("plan", {}).get("investigations", [])[:5]:
+        recommendations.append(f"Get {inv.get('test', 'recommended test')}")
     
-    return {
-        "entities": entities,
-        "processing_time_ms": round((time.time() - start) * 1000, 2)
-    }
-
-
-@router.get("/indexes/status")
-async def index_status():
-    """Check ChromaDB index status."""
-    registry = ModelRegistry()
+    follow_up = report.get("plan", {}).get("follow_up", {})
+    if follow_up:
+        recommendations.append(f"Follow up in {follow_up.get('timeframe', '1-2 weeks')}")
     
-    return {
-        "icd_count": registry.icd_collection.count() if registry.icd_collection else 0,
-        "drug_count": registry.drug_collection.count() if registry.drug_collection else 0,
-        "models_ready": registry.is_ready()
-    }
+    for ref in report.get("plan", {}).get("referrals", []):
+        recommendations.append(f"See {ref.get('department', 'specialist')}")
+    
+    return recommendations
 
 
-@router.post("/indexes/build")
-async def build_indexes(
-    icd_csv_path: str = Form("/app/data/ICD10codes.csv"),
-    fda_limit: int = Form(500)
+@router.post(
+    "/process-consultation", 
+    response_model=ProcessConsultationResponse, 
+    summary="Node.js Gateway Integration Endpoint"
+)
+def process_consultation_endpoint(
+    audio_file: UploadFile = File(...),
+    use_case: str = Form(default="general_practice")
 ):
-    """Build/rebuild ChromaDB indexes."""
-    from core_ml.index_builder import IndexBuilder
+    """
+    Main endpoint called by Node.js. 
+    Takes a .webm/.wav file, transcribes it, runs reasoning, and returns standard payload.
+    """
+    allowed_exts = ('.wav', '.mp3', '.m4a', '.webm', '.ogg', '.mp4')
+    if not audio_file.filename.lower().endswith(allowed_exts) and audio_file.filename != "audio.webm":
+        raise HTTPException(status_code=400, detail=f"Invalid file type. Allowed: {allowed_exts}")
+
+    with tempfile.NamedTemporaryFile(delete=False, suffix=".webm") as tmp:
+        tmp.write(audio_file.file.read())
+        tmp_path = tmp.name
+
+    try:
+        transcript_text = transcribe_audio(tmp_path)
+        
+        engine = get_engine()
+        if not engine:
+            raise HTTPException(status_code=503, detail="Reasoning engine not initialized.")
+
+        patient = extract_patient_info(transcript_text)
+        vitals = extract_vitals(transcript_text)
+        duration = extract_duration(transcript_text)
+        entities = extract_clinical_entities(transcript_text)
+
+        reasoning_data = engine.reason(entities, vitals, patient, duration)
+        report = build_emr_report(patient, vitals, duration, reasoning_data, transcript_text)
+
+        formatted_response = _format_for_nodejs(report, entities, reasoning_data, transcript_text)
+        
+        return formatted_response
+
+    except Exception as e:
+        print(f"ML Processing Error: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+        
+    finally:
+        if os.path.exists(tmp_path):
+            os.remove(tmp_path)
+
+
+@router.post("/transcribe", summary="Test: Transcribe Audio Only")
+def transcribe_endpoint(audio_file: UploadFile = File(...)):
+    with tempfile.NamedTemporaryFile(delete=False, suffix=".wav") as tmp:
+        tmp.write(audio_file.file.read())
+        tmp_path = tmp.name
+    try:
+        text = transcribe_audio(tmp_path)
+    finally:
+        os.remove(tmp_path)
+    return {"text": text}
+
+
+@router.post("/analyze/text", response_model=ProcessConsultationResponse, summary="Test: Analyze Text Only")
+def analyze_text_endpoint(req: TextAnalyzeRequest):
+    engine = get_engine()
+    if not engine:
+        raise HTTPException(status_code=503, detail="Reasoning engine not initialized.")
+
+    transcript = req.text
     
-    builder = IndexBuilder()
-    await builder.build_all(icd_csv_path=icd_csv_path, fda_limit=fda_limit)
+    patient = extract_patient_info(transcript)
+    vitals = extract_vitals(transcript)
+    duration = extract_duration(transcript)
+    entities = extract_clinical_entities(transcript)
+
+    reasoning_data = engine.reason(entities, vitals, patient, duration)
+    report = build_emr_report(patient, vitals, duration, reasoning_data, transcript)
     
-    return {
-        "status": "success",
-        "icd_count": builder.registry.icd_collection.count(),
-        "drug_count": builder.registry.drug_collection.count()
-    }
+    return _format_for_nodejs(report, entities, reasoning_data, transcript)

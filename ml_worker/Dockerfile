@@ -1,7 +1,5 @@
-# Use a high-performance CUDA base
-FROM pytorch/pytorch:2.1.2-cuda12.1-cudnn8-runtime
+FROM nvidia/cuda:12.1.1-cudnn8-runtime-ubuntu22.04
 
-# 1. System setup
 ENV DEBIAN_FRONTEND=noninteractive \
     PYTHONUNBUFFERED=1 \
     PYTHONPATH=/app \
@@ -9,32 +7,36 @@ ENV DEBIAN_FRONTEND=noninteractive \
     TORCH_HOME=/app/models/torch \
     XDG_CACHE_HOME=/app/models/cache
 
-    RUN apt-get update && apt-get install -y --no-install-recommends \
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    python3.10 \
+    python3-pip \
+    python3.10-dev \
     ffmpeg \
-    libsndfile1 \
     build-essential \
     pkg-config \
-    libavcodec-dev \
     libavformat-dev \
+    libavcodec-dev \
     libavdevice-dev \
     libavutil-dev \
-    libavfilter-dev \
     libswscale-dev \
     libswresample-dev \
+    libavfilter-dev \
     && rm -rf /var/lib/apt/lists/*
+
+RUN ln -s /usr/bin/python3.10 /usr/bin/python
 
 WORKDIR /app
 
+RUN pip install --no-cache-dir --upgrade pip && \
+    pip install --no-cache-dir torch==2.2.2 --index-url https://download.pytorch.org/whl/cu121
+
+
 COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
 
-RUN sed -i '/torch/d' requirements.txt && \
-    sed -i '/nvidia/d' requirements.txt && \
-    sed -i '/triton/d' requirements.txt && \
-    pip install --no-cache-dir -r requirements.txt
-
-RUN python3 -c "from sentence_transformers import SentenceTransformer; SentenceTransformer('BAAI/bge-small-en-v1.5')" && \
-    python3 -c "from transformers import pipeline; pipeline('ner', model='d4data/biomedical-ner-all')" && \
-    python3 -c "from faster_whisper import WhisperModel; WhisperModel('tiny', device='cpu')"
+RUN python -c "from sentence_transformers import SentenceTransformer; SentenceTransformer('BAAI/bge-small-en-v1.5')" && \
+    python -c "from faster_whisper import WhisperModel; WhisperModel('tiny', device='cpu')" && \
+    python -c "from pyhpo import Ontology; Ontology()"
 
 COPY . .
 
@@ -42,4 +44,4 @@ RUN mkdir -p /app/data
 
 EXPOSE 8080
 
-CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8080", "--workers", "1"]
+CMD ["sh", "-c", "uvicorn main:app --host 0.0.0.0 --port ${PORT:-8080} --workers 1"]

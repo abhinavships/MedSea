@@ -1,63 +1,50 @@
-import { forwardRef, useState } from 'react';
-import { Eye, EyeOff } from 'lucide-react';
-import { cn } from '../../utils/cn';
+import { forwardRef } from 'react';
 
-export const Input = forwardRef(({
-  label,
-  error,
-  hint,
-  leftIcon,
+export const Input = forwardRef(({ 
+  label, 
+  error, 
+  leftIcon, 
   rightIcon,
-  type = 'text',
   className = '',
-  ...props
+  ...props 
 }, ref) => {
-  const [showPassword, setShowPassword] = useState(false);
-  const isPassword = type === 'password';
-  const inputType = isPassword ? (showPassword ? 'text' : 'password') : type;
-
   return (
-    <div className="w-full space-y-1.5">
+    <div className="space-y-1.5">
       {label && (
-        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
+        <label className="block text-sm font-medium text-slate-700 dark:text-slate-300">
           {label}
         </label>
       )}
       <div className="relative">
         {leftIcon && (
-          <div className="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none text-gray-400">
+          <div className="absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none">
             {leftIcon}
           </div>
         )}
         <input
           ref={ref}
-          type={inputType}
-          className={cn(
-            'input',
-            leftIcon && 'pl-10',
-            (rightIcon || isPassword) && 'pr-10',
-            error && 'input-error',
-            className
-          )}
+          className={`
+            w-full px-4 py-2.5 bg-white dark:bg-slate-800 
+            border border-slate-200 dark:border-slate-700 rounded-lg 
+            focus:outline-none focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500 
+            transition-all placeholder:text-slate-400 dark:placeholder:text-slate-500
+            text-slate-900 dark:text-white
+            ${leftIcon ? 'pl-10' : ''}
+            ${rightIcon ? 'pr-10' : ''}
+            ${error ? 'border-red-500 focus:border-red-500 focus:ring-red-500/20' : ''}
+            ${className}
+          `}
           {...props}
         />
-        {isPassword && (
-          <button
-            type="button"
-            onClick={() => setShowPassword(!showPassword)}
-            className="absolute inset-y-0 right-0 flex items-center pr-3 text-gray-400 hover:text-gray-600 transition-colors"
-          >
-            {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
-          </button>
-        )}
-        {rightIcon && !isPassword && (
-          <div className="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none text-gray-400">
+        {rightIcon && (
+          <div className="absolute right-3 top-1/2 -translate-y-1/2">
             {rightIcon}
           </div>
         )}
       </div>
-      {error && <p className="text-sm text-red-500">{error}</p>}
-      {hint && !error && <p className="text-sm text-gray-500">{hint}</p>}
+      {error && (
+        <p className="text-sm text-red-500">{error}</p>
+      )}
     </div>
   );
 });

@@ -1,0 +1,16 @@
+/app
+├── main.py
+├── requirements.txt
+├── Dockerfile
+├── api/
+│   ├── __init__.py
+│   ├── endpoints.py      # FastAPI Routes
+│   └── schemas.py        # Pydantic Request/Response Models
+└── core_ml/
+    ├── __init__.py
+    ├── audio.py          # Faster-Whisper Logic
+    ├── ner.py            # scispaCy & Regex Vitals Extraction
+    ├── hpo.py            # PyHPO Knowledge Graph
+    ├── clients.py        # SNOMED, RxNorm, OpenFDA
+    ├── rag.py            # ChromaDB + SentenceTransformers
+    └── reasoning.py      # ClinicalReasoningEngine & SOAP Generator
