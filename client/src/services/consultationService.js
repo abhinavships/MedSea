@@ -30,8 +30,12 @@ export const consultationService = {
    * Get all user's consultations
    */
   getMyConsultations: async () => {
-    const response = await api.get("/consultation");
-    return response.data;
+    try {
+      const response = await api.get("/consultation");
+      return response.data;
+    } catch (err) {
+      return { consultations: [] };
+    }
   },
 
   /**

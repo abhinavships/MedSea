@@ -72,6 +72,9 @@ function PublicRoute({ children }) {
 function DashboardRedirect() {
   const { user } = useAuth();
   
+  if (user?.role === 'SUPER_ADMIN') {
+    return <Navigate to="/admin/dashboard" replace />;
+  }
   if (user?.role === 'CLINICIAN') {
     return <ClinicianDashboard />;
   }
@@ -94,44 +97,30 @@ export function AppRouter() {
         {/* Patient Routes */}
         <Route path="consultations" element={<ProtectedRoute allowedRoles={['PATIENT']}><PatientConsultations /></ProtectedRoute>} />
         <Route path="medical-history" element={<ProtectedRoute allowedRoles={['PATIENT']}><PatientMedicalHistory /></ProtectedRoute>} />
-        <Route
-          path="/record"
-          element={
-            <ProtectedRoute allowedRoles={['PATIENT']}>
-              <PatientRecordingPage />
-            </ProtectedRoute>
-          }
-        />
+        <Route path="record" element={<ProtectedRoute allowedRoles={['PATIENT']}><PatientRecordingPage /></ProtectedRoute>} />
         
         {/* Clinician Routes */}
+        <Route path="clinician/dashboard" element={<ProtectedRoute allowedRoles={['CLINICIAN']}><ClinicianDashboard /></ProtectedRoute>} />
         <Route path="patients" element={<ProtectedRoute allowedRoles={['CLINICIAN']}><ClinicianPatients /></ProtectedRoute>} />
         <Route path="clinician/consultations" element={<ProtectedRoute allowedRoles={['CLINICIAN']}><ClinicianConsultations /></ProtectedRoute>} />
         <Route path="new-consultation" element={<ProtectedRoute allowedRoles={['CLINICIAN']}><NewConsultation /></ProtectedRoute>} />
-        <Route path="/consultation/:id" element={
-          <ProtectedRoute>
-            <ConsultationDetailPage />
-          </ProtectedRoute>
-        } />
+        <Route path="consultation/:id" element={<ProtectedRoute><ConsultationDetailPage /></ProtectedRoute>} />
         
+        {/* Admin Routes */}
+        <Route path="admin/dashboard" element={<ProtectedRoute allowedRoles={['SUPER_ADMIN']}><AdminDashboard /></ProtectedRoute>} />
+        <Route path="admin/users" element={<ProtectedRoute allowedRoles={['SUPER_ADMIN']}><AdminUsers /></ProtectedRoute>} />
+        <Route path="admin/clinicians" element={<ProtectedRoute allowedRoles={['SUPER_ADMIN']}><AdminUsers /></ProtectedRoute>} />
+        <Route path="admin/patients" element={<ProtectedRoute allowedRoles={['SUPER_ADMIN']}><AdminUsers /></ProtectedRoute>} />
+        <Route path="admin/analytics" element={<ProtectedRoute allowedRoles={['SUPER_ADMIN']}><AdminDashboard /></ProtectedRoute>} />
+        <Route path="admin/settings" element={<ProtectedRoute allowedRoles={['SUPER_ADMIN']}><AdminDashboard /></ProtectedRoute>} />
+
         {/* Shared Routes */}
-        <Route path="consultation/:id" element={<ConsultationDetail />} />
         <Route path="profile" element={<ProtectedRoute allowedRoles={['PATIENT']}><PatientProfile /></ProtectedRoute>} />
         <Route path="clinician/profile" element={<ProtectedRoute allowedRoles={['CLINICIAN']}><ClinicianProfile /></ProtectedRoute>} />
       </Route>
 
       {/* Consultation Room - Full Screen */}
       <Route path="/room/:id" element={<ProtectedRoute allowedRoles={['CLINICIAN']}><ConsultationRoom /></ProtectedRoute>} />
-
-            {/* Admin routes */}
-        <Route path="/admin" element={
-          <ProtectedRoute allowedRoles={['SUPER_ADMIN']}>
-            <DashboardLayout />
-          </ProtectedRoute>
-        }>
-          <Route index element={<Navigate to="/admin/dashboard" replace />} />
-          <Route path="dashboard" element={<AdminDashboard />} />
-          <Route path="users" element={<AdminUsers />} />
-        </Route>
 
       <Route path="*" element={<NotFoundPage />} />
     </Routes>
