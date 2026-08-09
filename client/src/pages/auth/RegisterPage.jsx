@@ -32,7 +32,14 @@ export function RegisterPage() {
     setLoading(false);
     if (result.success) {
       toast.success('Account created successfully!');
-      navigate('/dashboard');
+      const role = result.user?.role || selectedRole;
+      if (role === 'SUPER_ADMIN') {
+        navigate('/admin/dashboard', { replace: true });
+      } else if (role === 'CLINICIAN') {
+        navigate('/clinician/dashboard', { replace: true });
+      } else {
+        navigate('/dashboard', { replace: true });
+      }
     } else {
       toast.error(result.error || 'Registration failed');
     }

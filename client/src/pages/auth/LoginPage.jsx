@@ -25,7 +25,14 @@ export function LoginPage() {
     
     if (result.success) {
       toast.success('Welcome back!');
-      navigate('/dashboard');
+      const role = result.user?.role;
+      if (role === 'SUPER_ADMIN') {
+        navigate('/admin/dashboard', { replace: true });
+      } else if (role === 'CLINICIAN') {
+        navigate('/clinician/dashboard', { replace: true });
+      } else {
+        navigate('/dashboard', { replace: true });
+      }
     } else {
       toast.error(result.error || 'Login failed. Please check your credentials.');
     }
