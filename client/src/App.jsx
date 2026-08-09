@@ -13,7 +13,7 @@ import './styles/global.css';
 
 export default function App() {
   return (
-    <BrowserRouter>
+    <BrowserRouter basename="/MedSea">
       {/* 2. Wrap everything in ThemeProvider */}
       <ThemeProvider> 
         <AuthProvider>
