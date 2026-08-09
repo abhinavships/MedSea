@@ -1,9 +1,9 @@
-// LoginPage.tsx
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { useForm } from 'react-hook-form';
 import { Mail, Lock, Activity, ArrowRight } from 'lucide-react';
+import { toast } from 'react-hot-toast';
 import { useAuth } from '../../context/AuthContext';
 import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Input';
@@ -24,7 +24,10 @@ export function LoginPage() {
     setLoading(false);
     
     if (result.success) {
+      toast.success('Welcome back!');
       navigate('/dashboard');
+    } else {
+      toast.error(result.error || 'Login failed. Please check your credentials.');
     }
   };
 

@@ -1,9 +1,9 @@
-// RegisterPage.tsx
 import { useState } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useForm } from 'react-hook-form';
 import { Mail, Lock, User, Activity, ArrowRight, Stethoscope, UserCircle } from 'lucide-react';
+import { toast } from 'react-hot-toast';
 import { useAuth } from '../../context/AuthContext';
 import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Input';
@@ -30,7 +30,12 @@ export function RegisterPage() {
     setLoading(true);
     const result = await registerUser({ ...data, role: selectedRole });
     setLoading(false);
-    if (result.success) navigate('/dashboard');
+    if (result.success) {
+      toast.success('Account created successfully!');
+      navigate('/dashboard');
+    } else {
+      toast.error(result.error || 'Registration failed');
+    }
   };
 
   return (
