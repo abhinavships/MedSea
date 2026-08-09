@@ -5,6 +5,7 @@ const {
   } = require("../models/medicalRecordModel");
   const { verifyConsultationAccess } = require("../models/consultationModel");
   const { findPatientByUserId } = require("../models/patientModel");
+  const { findClinicianByUserId } = require("../models/clinicianModel");
   
 
   const getMedicalRecord = async (req, res) => {
@@ -47,8 +48,14 @@ const {
           error: "Access denied." 
         });
       }
+
+      // Look up clinician ID from authenticated user
+      const clinician = await findClinicianByUserId(req.user.id);
+      if (!clinician) {
+        return res.status(404).json({ error: "Clinician profile not found." });
+      }
   
-      const record = await signOffMedicalRecord(consultationId);
+      const record = await signOffMedicalRecord(consultationId, clinician.id);
   
       res.json({
         message: "Medical record signed off successfully.",

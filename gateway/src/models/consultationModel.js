@@ -95,8 +95,6 @@ const findConsultationsByClinicianId = async (clinicianId) => {
  * Update consultation status
  */
 const updateConsultationStatus = async (id, status) => {
-  const endedAt = ["COMPLETED", "FAILED"].includes(status) ? "NOW()" : "ended_at";
-  
   const result = await pool.query(
     `UPDATE consultations 
      SET status = $1, 
@@ -113,6 +111,11 @@ const updateConsultationStatus = async (id, status) => {
  * Verify user has access to consultation
  */
 const verifyConsultationAccess = async (consultationId, userId, role) => {
+  // SUPER_ADMIN can access all consultations
+  if (role === "SUPER_ADMIN") {
+    return true;
+  }
+
   let query;
   let params;
 

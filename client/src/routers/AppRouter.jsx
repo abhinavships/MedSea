@@ -122,7 +122,7 @@ export function AppRouter() {
       {/* Consultation Room - Full Screen */}
       <Route path="/room/:id" element={<ProtectedRoute allowedRoles={['CLINICIAN']}><ConsultationRoom /></ProtectedRoute>} />
 
-              {/* Admin routes */}
+            {/* Admin routes */}
         <Route path="/admin" element={
           <ProtectedRoute allowedRoles={['SUPER_ADMIN']}>
             <DashboardLayout />
@@ -131,11 +131,8 @@ export function AppRouter() {
           <Route index element={<Navigate to="/admin/dashboard" replace />} />
           <Route path="dashboard" element={<AdminDashboard />} />
           <Route path="users" element={<AdminUsers />} />
-          {/* <Route path="clinicians" element={<AdminClinicians />} />
-          <Route path="patients" element={<AdminPatients />} />
-          <Route path="analytics" element={<AdminAnalytics />} />
-          <Route path="settings" element={<AdminSettings />} /> */}
         </Route>
+
       <Route path="*" element={<NotFoundPage />} />
     </Routes>
   );
