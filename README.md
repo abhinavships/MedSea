@@ -1,7 +1,5 @@
 # 🌊 MedSea — AI-Powered Medical Consultation Platform
 
-> **Cavista Hackathon 2026** | Smart EMR with real-time transcription, NER, automated SOAP notes & clinical reasoning
-
 <div align="center">
 
 ![React](https://img.shields.io/badge/React-18-61DAFB?style=flat-square&logo=react)
