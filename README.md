@@ -18,15 +18,16 @@
 
 ```
 ┌─────────────┐    ┌─────────────────┐    ┌──────────────────┐
-│   Client    │    │    Gateway       │    │   ML Worker       │
-│  (React +   │◄──►│  (Express.js)   │◄──►│  (FastAPI)        │
-│   Vite)     │    │   Port 8080     │    │   Port 8000       │
+│   Client    │    │    Gateway      │    │   ML Worker      │
+│  (React +   │◄──►│  (Express.js)   │◄──►│  (FastAPI)       │
+│   Vite)     │    │   Port 8080     │    │   Port 8000      │
 └─────────────┘    └────────┬────────┘    └──────────────────┘
                             │                       │
                    ┌────────▼────────┐    ┌─────────▼────────┐
-                   │  PostgreSQL     │    │  ML Models        │
-                   │  (Users, EMR)   │    │  Whisper, ScispaCy│
-                   │  Port 5434     │    │  ChromaDB, HPO    │
+                   │  PostgreSQL     │    │  ML Models       │
+                   │  (Users, EMR)   │    │  Whisper,        |
+                   |                 |    |  ScispaCy        │
+                   │  Port 5434      │    │  ChromaDB, HPO   |
                    └─────────────────┘    └──────────────────┘
 ```
 
