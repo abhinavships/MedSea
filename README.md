@@ -8,7 +8,14 @@
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-15-4169E1?style=flat-square&logo=postgresql)
 ![Docker](https://img.shields.io/badge/Docker-Ready-2496ED?style=flat-square&logo=docker)
 
+
+**[Live client demo →](https://abhinavships.github.io/MedSea/)**
+
 </div>
+
+A clinician records a consultation; MedSea transcribes it, pulls out symptoms, medications and diagnoses, and drafts a SOAP note for the clinician to review and sign off. Three services: a React client, an Express gateway with PostgreSQL, and a FastAPI ML worker running Whisper, ScispaCy and a ChromaDB-backed retrieval step for ICD-10 and HPO matching.
+
+> The live link serves the client only (GitHub Pages). Sign-in, records and audio processing need the gateway and ML worker running, see Quick Start.
 
 ---
 
@@ -169,6 +176,6 @@ MedSea/
 
 ---
 
-## 📄 License
+## 🏁 Context
 
 Built for Cavista Hackathon 2026.
